@@ -1,15 +1,16 @@
+import asyncio
 import json
 import os
 import openai
 import psycopg
 from dotenv import load_dotenv
-from openai import OpenAI
+from openai import AsyncOpenAI
 from psycopg.rows import dict_row
 from pydantic import BaseModel, Field, ValidationError
 
 load_dotenv()
 
-client = OpenAI(
+client = AsyncOpenAI(
     api_key=os.getenv("GEMINI_API_KEY"),
     base_url="https://generativelanguage.googleapis.com/v1beta/openai/",
     max_retries=5,
@@ -41,12 +42,12 @@ class SearchProductsInput(BaseModel):
     )
 
 
-def get_product_price(params: ProductPriceInput) -> dict:
+async def get_product_price(params: ProductPriceInput) -> dict:
     """Returns the exact name, price, stock, and category for a product by its SKU."""
     sku = params.sku.strip()
-    with psycopg.connect(DSN, row_factory=dict_row) as conn:
-        with conn.cursor() as cur:
-            cur.execute(
+    async with await psycopg.AsyncConnection.connect(DSN, row_factory=dict_row) as conn:
+        async with conn.cursor() as cur:
+            await cur.execute(
                 """
                 SELECT sku, name, price, stock, category
                 FROM products
@@ -54,7 +55,7 @@ def get_product_price(params: ProductPriceInput) -> dict:
                 """,
                 (sku,),
             )
-            row = cur.fetchone()
+            row = await cur.fetchone()
 
     if row:
         return {"found": True, **row}
@@ -62,7 +63,7 @@ def get_product_price(params: ProductPriceInput) -> dict:
     return {"found": False, "sku": sku, "error": "Product not found"}
 
 
-def search_products(params: SearchProductsInput) -> dict:
+async def search_products(params: SearchProductsInput) -> dict:
     """
     Searches products by name, SKU (including typos), and an optional category.
     IMPORTANT: already returns current price and stock for every matched product.
@@ -90,11 +91,11 @@ def search_products(params: SearchProductsInput) -> dict:
 
     sql += " ORDER BY score DESC, sku ASC LIMIT 10;"
 
-    with psycopg.connect(DSN, row_factory=dict_row) as conn:
-        with conn.cursor() as cur:
-            cur.execute("SET LOCAL pg_trgm.word_similarity_threshold = 0.2;")
-            cur.execute(sql, sql_params)
-            rows = cur.fetchall()
+    async with await psycopg.AsyncConnection.connect(DSN, row_factory=dict_row) as conn:
+        async with conn.cursor() as cur:
+            await cur.execute("SET LOCAL pg_trgm.word_similarity_threshold = 0.2;")
+            await cur.execute(sql, sql_params)
+            rows = await cur.fetchall()
 
     results = [{k: v for k, v in r.items() if k != "score"} for r in rows]
     return {"found": len(results) > 0, "count": len(results), "products": results}
@@ -129,7 +130,7 @@ TOOLS_SCHEMA = [
 ]
 
 
-def run_agent(user_message: str) -> str:
+async def run_agent(user_message: str) -> str:
     messages = [
         {
             "role": "system",
@@ -146,7 +147,7 @@ def run_agent(user_message: str) -> str:
         print(f"\n--- Step {step} ---")
 
         try:
-            response = client.chat.completions.create(
+            response = await client.chat.completions.create(
                 model=MODEL,
                 messages=messages,
                 tools=TOOLS_SCHEMA,
@@ -182,7 +183,7 @@ def run_agent(user_message: str) -> str:
             schema_cls, handler = TOOLS_REGISTRY[fn_name]
             try:
                 validated_args = schema_cls(**fn_args)
-                result = handler(validated_args)
+                result = await handler(validated_args)
                 print(f"[Tool -> LLM] {result}")
                 messages.append({
                     "role": "tool",
@@ -201,7 +202,7 @@ def run_agent(user_message: str) -> str:
 
 
 if __name__ == "__main__":
-    reply = run_agent("What Nike items do you have?")
-    # reply = run_agent("что есть из найк")
+    reply = asyncio.run(run_agent("What Nike items do you have?"))
+    # reply = asyncio.run(run_agent("что есть из найк"))
     print("\n=== USER REPLY ===")
     print(reply)
