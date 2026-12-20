@@ -13,12 +13,13 @@
 ---
 
 ## 🔜 Next Stage: FastAPI + Async
-- [ ] Switch the LLM client to async (`AsyncOpenAI`)
-- [ ] Migrate PostgreSQL queries to async `psycopg` (`psycopg.AsyncConnection`)
-- [ ] Convert tool functions and `run_agent` to `async`/`await`
-- [ ] Create `main.py` with a FastAPI app and a `POST /chat` endpoint
-- [ ] Define Pydantic request/response schemas (`ChatRequest`, `ChatResponse`) with Structured Output (reply text + matched products + called tools)
-- [ ] Test endpoints via Swagger UI (`/docs`)
+- [x] ~~Switch the LLM client to async (`AsyncOpenAI`)~~
+- [x] ~~Migrate PostgreSQL queries to async `psycopg` (`psycopg.AsyncConnection`)~~
+- [x] ~~Convert tool functions and `run_agent` to `async`/`await`~~
+- [x] ~~Create `main.py` with a FastAPI app and a `POST /chat` endpoint~~
+- [x] ~~Define Pydantic request/response schemas (`ChatRequest`, `ChatResponse`) with Structured Output (reply text + matched products + called tools)~~
+- [x] ~~Test endpoints via Swagger UI (`/docs`)~~
+- [ ] Extract database/SQL logic into a separate `crm_client.py` (`CRMClient`) to simulate an external CRM API client (no raw SQL in `main.py` or `agent_gemini.py`)
 
 ---
 
