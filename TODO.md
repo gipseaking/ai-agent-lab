@@ -1,40 +1,40 @@
 # TODO — `ai-agent-lab`
 
-## ✅ Готово (базовый CLI-прототип)
-- [x] ~~Поднять PostgreSQL в Docker (Colima + `docker compose`)~~
-- [x] ~~Настроить подключение из IDE (VS Code / расширение PostgreSQL)~~
-- [x] ~~Подключить расширение `pg_trgm` для нечёткого поиска по товарам~~
-- [x] ~~Перевести `search_products` с `similarity`/`%%` на `word_similarity`/`<%%` с локальным `word_similarity_threshold = 0.2`~~
-- [x] ~~Настроить Pydantic-схемы инструментов (`SearchProductsInput`) и корректную обработку Pydantic-объектов в хендлере~~
-- [x] ~~Переключить модель на `gemini-3.5-flash-lite` (OpenAI-совместимый API)~~
-- [x] ~~Добавить обработку ошибок (`try/except openai.APIStatusError`) с выводом тела ответа от API~~
-- [x] ~~Проверить работу агента на прямых запросах (`Nike`), опечатках (`najk`), кириллице (`найк`) и фильтрацию шума (`New Balance 574`) на стороне LLM~~
+## ✅ Done (Basic CLI Prototype)
+- [x] ~~Set up PostgreSQL in Docker (Colima + `docker compose`)~~
+- [x] ~~Configure database connection in IDE (VS Code / PostgreSQL extension)~~
+- [x] ~~Enable the `pg_trgm` extension for fuzzy product search~~
+- [x] ~~Switch `search_products` from `similarity`/`%%` to `word_similarity`/`<%%` with a local `word_similarity_threshold = 0.2`~~
+- [x] ~~Define Pydantic tool schemas (`SearchProductsInput`) and handle Pydantic objects properly in the tool handler~~
+- [x] ~~Switch the model to `gemini-3.5-flash-lite` (OpenAI-compatible API)~~
+- [x] ~~Add error handling (`try/except openai.APIStatusError`) with full API response body logging~~
+- [x] ~~Verify agent behavior on exact queries (`Nike`), typos (`najk`), Cyrillic (`найк`), and LLM-side noise filtering (`New Balance 574`)~~
 
 ---
 
-## 🔜 Следующий этап: FastAPI + асинхронный режим
-- [ ] Переписать клиент LLM на асинхронный (`AsyncOpenAI`)
-- [ ] Перевести работу с PostgreSQL на асинхронный `psycopg` (`psycopg.AsyncConnection`)
-- [ ] Сделать функции тулов и `run_agent` асинхронными (`async`/`await`)
-- [ ] Создать `main.py` с FastAPI-приложением и эндпоинтом `POST /chat`
-- [ ] Описать Pydantic-схемы запроса/ответа (`ChatRequest`, `ChatResponse`) со Structured Output (текст ответа + список найденных товаров + вызванные тулы)
-- [ ] Протестировать запросы через Swagger UI (`/docs`)
+## 🔜 Next Stage: FastAPI + Async
+- [ ] Switch the LLM client to async (`AsyncOpenAI`)
+- [ ] Migrate PostgreSQL queries to async `psycopg` (`psycopg.AsyncConnection`)
+- [ ] Convert tool functions and `run_agent` to `async`/`await`
+- [ ] Create `main.py` with a FastAPI app and a `POST /chat` endpoint
+- [ ] Define Pydantic request/response schemas (`ChatRequest`, `ChatResponse`) with Structured Output (reply text + matched products + called tools)
+- [ ] Test endpoints via Swagger UI (`/docs`)
 
 ---
 
-## 🧩 Бизнес-логика и новые инструменты
-- [ ] Добавить фильтрацию по категориям (`category`) и проверить, как LLM её подставляет
-- [ ] Добавить инструмент `create_order` / бронирование товара (с проверкой и уменьшением `stock` в транзакции)
-- [ ] Добавить память диалога (историю сообщений по `session_id`)
-- [ ] *(Опционально)* Подключить `fuzzystrmatch` + `levenshtein` для точного разведения коротких опечаток (`Nkie` vs `New Balance`) на уровне SQL
+## 🧩 Business Logic & New Tools
+- [ ] Add category filtering (`category`) and verify how well the LLM populates it
+- [ ] Add a `create_order` / reservation tool (with stock checks and decrements inside a transaction)
+- [ ] Add conversation memory (message history keyed by `session_id`)
+- [ ] *(Optional)* Enable `fuzzystrmatch` + `levenshtein` for sharper SQL-level separation of short typos (`Nkie` vs `New Balance`)
 
 ---
 
-## 🐳 Инфраструктура и полировка
-- [ ] Написать `Dockerfile` для FastAPI-сервиса
-- [ ] Объединить PostgreSQL и FastAPI в единый `docker-compose.yml`
-- [ ] Проверить запуск всего проекта с нуля одной командой (`docker compose up -d`)
-- [ ] Обновить `README.md` (стек, архитектура, примеры запросов)
-- [ ] Перейти с ручного описания JSON-схем (`tools = [...]`) на автогенерацию: минимум через `SearchProductsInput.model_json_schema()`, в идеале — перевести агента на **PydanticAI** (типы + `docstring` как единый источник правды и автоматическая валидация аргументов) - ЗДЕСЬ ЗАКАНЧИВАЕТСЯ v1
+## 🐳 Infrastructure & Polish
+- [ ] Write a `Dockerfile` for the FastAPI service
+- [ ] Combine PostgreSQL and FastAPI into a single `docker-compose.yml`
+- [ ] Verify clean startup from scratch with a single command (`docker compose up -d`)
+- [ ] Update `README.md` (stack, architecture, example queries)
+- [ ] Move from manually defined JSON schemas (`tools = [...]`) to auto-generation: at minimum via `SearchProductsInput.model_json_schema()`, ideally migrating the agent to **PydanticAI** (type hints + docstrings as a single source of truth with automatic argument validation) — *end of v1*
 
-## V2 переход PydanticAI или подобный фреймворт (новый проект) 
+## v2: Migration to PydanticAI or a Similar Framework (New Repository)

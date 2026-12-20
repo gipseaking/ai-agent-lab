@@ -1,46 +1,46 @@
-# ROADMAP — План развития и продакшн-инженерия
+# ROADMAP — Production Engineering & Future Evolution
 
-Этот файл — стратегия развития после завершения базового этапа (`v1` в `ai-agent-lab` на ручном цикле и `model_json_schema()`).
+This file outlines the development strategy after completing the foundational stage (`v1` in `ai-agent-lab`, built with a manual loop and `model_json_schema()`).
 
-## Архитектурная стратегия
-* **v1 (`ai-agent-lab`):** эталонный учебный проект «под капотом» (`OpenAI` client + `psycopg` + `pg_trgm` + ручной цикл `while` + FastAPI). Остаётся в простом и прозрачном виде.
-* **v2 (отдельный репозиторий):** переход на фреймворк (**PydanticAI**) — автогенерация схем из типов и `docstring`, встроенные ретраи, Dependency Injection, `Structured Output` и удобная подмена моделей.
+## Architectural Strategy
+* **v1 (`ai-agent-lab`):** Reference "under-the-hood" learning project (`OpenAI` client + `psycopg` + `pg_trgm` + manual `while` loop + FastAPI). Kept simple, explicit, and transparent.
+* **v2 (separate repository):** Migration to a framework (**PydanticAI**) — automatic schema generation from type hints and docstrings, built-in retries, dependency injection, `Structured Output`, and seamless model swapping.
 
 ---
 
-## 1. Бизнес-логика и «защита от дурака» (Guardrails)
-* [ ] Проверка остатков и транзакции в `create_order` (откат, если товара меньше, чем просят)
-* [ ] Идемпотентность (защита от двойного списания заказа при сбое сети)
-* [ ] Защита от prompt injection (запрет на вымышленные скидки и обход правил магазина)
-* [ ] Human-in-the-loop (сценарий передачи сложных/спорных диалогов живому менеджеру)
+## 1. Business Logic & Guardrails
+* [ ] Inventory checks and database transactions in `create_order` (rollback if requested quantity exceeds available stock)
+* [ ] Idempotency (prevent duplicate order charges on network retries/failures)
+* [ ] Prompt injection protection (prevent hallucinated discounts and bypassing store rules)
+* [ ] Human-in-the-loop (escalation flow to hand off complex or disputed conversations to a human agent)
 
-## 2. Архитектура данных и поиск
-* [ ] Кэширование частых запросов (например, через Redis)
-* [ ] Гибридный поиск: связка нечёткого текстового (`pg_trgm` / `fuzzystrmatch`) + векторного поиска (RAG) для смысловых запросов (*«что-нибудь тёплое для бега под дождём»*)
-* [ ] Очереди задач и интеграции с внешними сервисами (платёжки, доставка, Telegram-бот)
+## 2. Data Architecture & Search
+* [ ] Caching for frequent queries (e.g., via Redis)
+* [ ] Hybrid search: combining fuzzy text search (`pg_trgm` / `fuzzystrmatch`) with vector search (RAG) for semantic queries (*"something warm for running in the rain"*)
+* [ ] Task queues and external service integrations (payments, shipping, Telegram bot)
 
-## 3. Деньги, скорость и наблюдаемость (Cost & Latency)
-* [ ] Маршрутизация моделей (простые запросы — на быструю/дешёвую модель, сложные — на более мощную)
-* [ ] Сжатие истории диалога, чтобы контекст не раздувался
-* [ ] Стриминг ответов пользователю по словам
-* [ ] Трейсинг / логирование шагов агента и подсчёт потраченных токенов
+## 3. Cost, Latency & Observability
+* [ ] Model routing (send simple queries to a fast/cheap model, complex ones to a more capable model)
+* [ ] Conversation history compression to prevent context window bloat
+* [ ] Word-by-word response streaming
+* [ ] Tracing / step-by-step agent logging and token usage tracking
 
-## 4. Автоматизированное тестирование (3 слоя)
+## 4. Automated Testing (3 Layers)
 
-### Слой 1: Unit-тесты (`pytest`, без LLM)
-* [ ] Тесты валидации Pydantic-схем (`SearchProductsInput`) на корректные и битые данные
-* [ ] Тесты `search_products()` напрямую на тестовой БД (`Nike`, опечатка `Nkie` через `pg_trgm`, несуществующий артикул)
-* [ ] Тесты транзакций (`create_order` не уводит `stock` в минус)
+### Layer 1: Unit Tests (`pytest`, no LLM)
+* [ ] Pydantic schema validation tests (`SearchProductsInput`) for valid and malformed inputs
+* [ ] Direct `search_products()` tests against a test database (`Nike`, typo `Nkie` via `pg_trgm`, non-existent SKU)
+* [ ] Transaction tests (`create_order` never drives `stock` below zero)
 
-### Слой 2: Интеграционные тесты с моками (Mocking LLM)
-* [ ] Подмена ответа от LLM заранее заготовленным JSON (`tool_call`) для проверки цикла `run_agent` и эндпоинтов FastAPI
-* [ ] Проверка обработки ошибок API (`APIStatusError`) — сервер отдаёт корректный ответ вместо падения
-* [ ] *(В v2 на PydanticAI)* Использование встроенного `TestModel`
+### Layer 2: Integration Tests with Mocked LLM
+* [ ] Replace LLM responses with predefined JSON (`tool_call`) to test the `run_agent` loop and FastAPI endpoints
+* [ ] API error handling tests (`APIStatusError`) — ensure the server returns a graceful response instead of crashing
+* [ ] *(In v2 with PydanticAI)* Use the built-in `TestModel`
 
-### Слой 3: Evals (тестирование реального поведения LLM)
-* [ ] Собрать «золотой» датасет из 20–50 тестовых сценариев (прямые запросы, сленг, опечатки, кириллица, фильтрация по категориям, попытки сломать бота)
-* [ ] **Детерминированные проверки (Code-based):**
-  * Вызван ли нужный тул с верными аргументами (например, `category="shoes"`)
-  * Есть ли в ответе нужные артикулы (`A-100`, `E-501`) и нет ли лишнего шума (`C-310`)
-  * Лимит по шагам цикла и времени ответа
-* [ ] **LLM-as-a-Judge:** прогон ответов через отдельную модель по чек-листу (отсутствие выдуманных цен/скидок, вежливость, точность)
+### Layer 3: Evals (Testing Real LLM Behavior)
+* [ ] Build a "golden" dataset of 20–50 test scenarios (direct queries, slang, typos, Cyrillic input, category filtering, adversarial/jailbreak attempts)
+* [ ] **Deterministic Checks (Code-based):**
+  * Was the right tool called with the expected arguments (e.g., `category="shoes"`)?
+  * Does the response include the expected SKUs (`A-100`, `E-501`) and exclude irrelevant noise (`C-310`)?
+  * Loop iteration limits and response latency bounds
+* [ ] **LLM-as-a-Judge:** run responses through a separate evaluator model using a rubric (no hallucinated prices/discounts, politeness, accuracy)

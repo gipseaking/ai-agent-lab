@@ -1,11 +1,10 @@
 import json
-import psycopg
-import openai
-from psycopg.rows import dict_row
-
 import os
+import openai
+import psycopg
 from dotenv import load_dotenv
 from openai import OpenAI
+from psycopg.rows import dict_row
 from pydantic import BaseModel, Field, ValidationError
 
 load_dotenv()
@@ -14,7 +13,7 @@ client = OpenAI(
     api_key=os.getenv("GEMINI_API_KEY"),
     base_url="https://generativelanguage.googleapis.com/v1beta/openai/",
     max_retries=5,
-)    
+)
 MODEL = "gemini-3.5-flash-lite"
 MAX_STEPS = 5
 DSN = "postgresql://agent:agent_password@localhost:5432/store_db"
@@ -25,23 +24,25 @@ class ProductPriceInput(BaseModel):
         ...,
         min_length=3,
         max_length=20,
-        description="Артикул товара в формате вроде A-100 или B-205",
+        description="Product SKU in a format like A-100 or B-205.",
     )
+
 
 class SearchProductsInput(BaseModel):
     query: str = Field(
         ...,
         min_length=2,
         max_length=50,
-        description="Часть названия товара или бренд для поиска (например: 'Nike', 'Gazelle', 'hoodie')",
+        description="Partial product name, brand, or SKU to search for (e.g., 'Nike', 'Gazelle', 'hoodie').",
     )
     category: str | None = Field(
         default=None,
-        description="Необязательный фильтр по категории: 'shoes' или 'apparel'",
+        description="Optional category filter: 'shoes' or 'apparel'.",
     )
 
+
 def get_product_price(params: ProductPriceInput) -> dict:
-    """Возвращает точную цену и остаток товара по его артикулу (SKU)."""
+    """Returns the exact name, price, stock, and category for a product by its SKU."""
     sku = params.sku.strip()
     with psycopg.connect(DSN, row_factory=dict_row) as conn:
         with conn.cursor() as cur:
@@ -58,13 +59,14 @@ def get_product_price(params: ProductPriceInput) -> dict:
     if row:
         return {"found": True, **row}
 
-    return {"found": False, "sku": sku, "error": "Товар не найден"}
+    return {"found": False, "sku": sku, "error": "Product not found"}
+
 
 def search_products(params: SearchProductsInput) -> dict:
     """
-    Ищет товары по названию, артикулу (включая опечатки) и опциональной категории.
-    ВАЖНО: уже возвращает актуальные price и stock для каждого найденного товара.
-    Если товар найден здесь, НЕ вызывай get_product_price повторно.
+    Searches products by name, SKU (including typos), and an optional category.
+    IMPORTANT: already returns current price and stock for every matched product.
+    If a product is found here, do NOT call get_product_price again.
     """
     q = params.query.strip()
     category = params.category
@@ -108,7 +110,7 @@ TOOLS_SCHEMA = [
         "type": "function",
         "function": {
             "name": "get_product_price",
-            "description": "Возвращает название, цену и остаток товара на складе по артикулу (sku).",
+            "description": "Returns the product name, price, and current stock level by exact SKU.",
             "parameters": ProductPriceInput.model_json_schema(),
         },
     },
@@ -116,7 +118,11 @@ TOOLS_SCHEMA = [
         "type": "function",
         "function": {
             "name": "search_products",
-            "description": "Поиск товаров в каталоге по названию, бренду или категории, если точный артикул (SKU) неизвестен. Возвращает артикулы, актуальные цены и остатки. Если данные уже получены через этот поиск, НЕ вызывай get_product_price повторно.",
+            "description": (
+                "Searches the product catalog by name, brand, SKU (typo-tolerant), or category "
+                "when the exact SKU is unknown. Returns SKUs, current prices, and stock levels. "
+                "Do NOT call get_product_price again if the product data is already returned here."
+            ),
             "parameters": SearchProductsInput.model_json_schema(),
         },
     },
@@ -128,28 +134,29 @@ def run_agent(user_message: str) -> str:
         {
             "role": "system",
             "content": (
-                "Ты — ассистент магазина. Отвечай кратко и по делу. "
-                "Никогда не придумывай цены и наличие — всегда проверяй через get_product_price."
+                "You are a store assistant. Keep your answers concise and helpful. "
+                "Never invent prices or availability — always verify them using the available tools "
+                "(use search_products for browsing/fuzzy search, or get_product_price when given an exact SKU)."
             ),
         },
         {"role": "user", "content": user_message},
     ]
 
     for step in range(1, MAX_STEPS + 1):
-        print(f"\n--- Шаг цикла {step} ---")
+        print(f"\n--- Step {step} ---")
 
         try:
             response = client.chat.completions.create(
-                model=MODEL,  
+                model=MODEL,
                 messages=messages,
                 tools=TOOLS_SCHEMA,
             )
         except openai.APIStatusError as e:
-            print(f"\n[Ошибка API] HTTP {e.status_code}")
-            print(f"Тело ответа: {e.response.text}\n")
+            print(f"\n[API Error] HTTP {e.status_code}")
+            print(f"Response body: {e.response.text}\n")
             raise
         except Exception as e:
-            print(f"\n[Неожиданная ошибка] {type(e).__name__}: {e}\n")
+            print(f"\n[Unexpected Error] {type(e).__name__}: {e}\n")
             raise
 
         msg = response.choices[0].message
@@ -162,13 +169,13 @@ def run_agent(user_message: str) -> str:
         for tool_call in msg.tool_calls:
             fn_name = tool_call.function.name
             fn_args = json.loads(tool_call.function.arguments or "{}")
-            print(f"[LLM -> Тул] {fn_name}({fn_args})")
+            print(f"[LLM -> Tool] {fn_name}({fn_args})")
 
             if fn_name not in TOOLS_REGISTRY:
                 messages.append({
                     "role": "tool",
                     "tool_call_id": tool_call.id,
-                    "content": f"Инструмент '{fn_name}' не существует.",
+                    "content": f"Tool '{fn_name}' does not exist.",
                 })
                 continue
 
@@ -176,7 +183,7 @@ def run_agent(user_message: str) -> str:
             try:
                 validated_args = schema_cls(**fn_args)
                 result = handler(validated_args)
-                print(f"[Тул -> LLM] {result}")
+                print(f"[Tool -> LLM] {result}")
                 messages.append({
                     "role": "tool",
                     "tool_call_id": tool_call.id,
@@ -187,13 +194,14 @@ def run_agent(user_message: str) -> str:
                 messages.append({
                     "role": "tool",
                     "tool_call_id": tool_call.id,
-                    "content": f"Ошибка валидации аргументов: {e}. Исправь и попробуй снова.",
+                    "content": f"Argument validation error: {e}. Please fix and try again.",
                 })
 
-    return "Превышен лимит шагов агента (MAX_STEPS)."
+    return "Agent step limit exceeded (MAX_STEPS)."
 
 
 if __name__ == "__main__":
-    reply = run_agent("что есть из найк")
-    print("\n=== ОТВЕТ ПОЛЬЗОВАТЕЛЮ ===")
+    reply = run_agent("What Nike items do you have?")
+    # reply = run_agent("что есть из найк")
+    print("\n=== USER REPLY ===")
     print(reply)
