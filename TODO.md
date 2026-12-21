@@ -12,7 +12,7 @@
 
 ---
 
-## 🔜 Next Stage: FastAPI + Async
+## ✅ FastAPI + Async
 - [x] ~~Switch the LLM client to async (`AsyncOpenAI`)~~
 - [x] ~~Migrate PostgreSQL queries to async `psycopg` (`psycopg.AsyncConnection`)~~
 - [x] ~~Convert tool functions and `run_agent` to `async`/`await`~~
@@ -26,20 +26,22 @@
 ## 🧩 Business Logic & New Tools
 - [x] ~~Add category filtering (`category`) and verify how well the LLM populates it~~
 - [x] ~~Add a `create_order` / reservation tool (with stock checks and decrements inside a transaction)~~
-- [ ] Add conversation memory (message history keyed by `session_id`)
-- [ ] *(Optional)* Enable `fuzzystrmatch` + `levenshtein` for sharper SQL-level separation of short typos (`Nkie` vs `New Balance`)
+- [x] ~~Add conversation memory (message history keyed by `session_id`)~~
 
 ---
 
 ## 🐳 Infrastructure & Polish
-- [ ] Write a `Dockerfile` for the FastAPI service
-- [ ] Combine PostgreSQL and FastAPI into a single `docker-compose.yml`
-- [ ] Verify clean startup from scratch with a single command (`docker compose up -d`)
-- [ ] Update `README.md` (stack, architecture, example queries)
+- [x] ~~Write a `Dockerfile` for the FastAPI service~~
+- [x] ~~Combine PostgreSQL and FastAPI into a single `docker-compose.yml`~~
+- [x] ~~Read `DATABASE_URL` dynamically from environment variables in `init_db.py`~~
+- [x] ~~Verify clean startup from scratch with a single command (`docker compose up -d`)~~
+- [x] ~~Update `README.md` (stack, architecture, example queries)~~
 - [x] ~~Move from manually defined JSON schemas (`tools = [...]`) to auto-generation via `model_json_schema()` and `inspect.getdoc()`~~
 
+---
 
-## v2: Migration to PydanticAI or a Similar Framework (New Repository)
+## 🚀 v2: Migration to PydanticAI or a Similar Framework (New Repository)
 - [ ] Migrate the agent to **PydanticAI** (type hints + docstrings as a single source of truth with automatic argument validation)
 - [ ] Extract CRM into a standalone microservice (FastAPI + Docker Compose) and switch `CRMClient` from direct SQL to `httpx.AsyncClient`
 - [ ] Persist conversation history (`sessions` and `messages` tables) in PostgreSQL instead of in-memory `SESSIONS`
+- [ ] Enable `fuzzystrmatch` + `levenshtein` for sharper SQL-level separation of short typos (`Nkie` vs `New Balance`)

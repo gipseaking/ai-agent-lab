@@ -1,21 +1,36 @@
 services:
-  postgres:
+  db:
     image: postgres:16-alpine
-    container_name: agent_store_pg
+    container_name: crm_postgres
     restart: unless-stopped
     environment:
-      POSTGRES_USER: agent
-      POSTGRES_PASSWORD: agent_password
-      POSTGRES_DB: store_db
+      POSTGRES_USER: ${POSTGRES_USER:-agent}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-agent_password}
+      POSTGRES_DB: ${POSTGRES_DB:-store_db}
     ports:
       - "5432:5432"
     volumes:
       - pg_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U agent -d store_db"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-agent} -d ${POSTGRES_DB:-store_db}"]
       interval: 5s
       timeout: 5s
       retries: 5
 
+  api:
+    build: .
+    container_name: crm_api
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      # Inside the Docker network, the database host is 'db' instead of 'localhost'
+      DATABASE_URL: postgresql://${POSTGRES_USER:-agent}:${POSTGRES_PASSWORD:-agent_password}@db:5432/${POSTGRES_DB:-store_db}
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
 volumes:
-  pg_data: null
+  pg_data:

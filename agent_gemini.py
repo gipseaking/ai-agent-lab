@@ -121,7 +121,7 @@ SYSTEM_PROMPT = (
 
 SESSIONS: dict[str, list[dict[str, Any]]] = {}
 
-async def run_agent(user_message: str, session_id: str = "default") -> str:
+async def run_agent(user_message: str, session_id: str) -> str:
     if session_id not in SESSIONS:
         SESSIONS[session_id] = [
             {"role": "system", "content": SYSTEM_PROMPT},
@@ -189,6 +189,6 @@ async def run_agent(user_message: str, session_id: str = "default") -> str:
 
 
 if __name__ == "__main__":
-    reply = asyncio.run(run_agent("What Nike items do you have?"))
+    reply = asyncio.run(run_agent(user_message="What Nike items do you have?", session_id="test_session"))
     print("\n=== USER REPLY ===")
     print(reply)

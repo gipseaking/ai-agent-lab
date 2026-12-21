@@ -1,6 +1,9 @@
+import os
 import psycopg
 
-DSN = "postgresql://agent:agent_password@localhost:5432/store_db"
+DSN = os.getenv("DATABASE_URL")
+if not DSN:
+    raise RuntimeError("DATABASE_URL is not set")
 
 def init_db() -> None:
     with psycopg.connect(DSN) as conn:

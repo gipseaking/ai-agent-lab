@@ -18,6 +18,13 @@ class ChatRequest(BaseModel):
         description="User message to the store assistant.",
         examples=["What Nike items do you have?"],
     )
+    session_id: str = Field(
+        ...,
+        min_length=1,
+        max_length=100,
+        description="Unique conversation session identifier.",
+        examples=["roma-session-1"],
+    )
 
 
 class ChatResponse(BaseModel):
@@ -34,7 +41,10 @@ async def health_check() -> dict[str, str]:
 async def chat(request: ChatRequest) -> ChatResponse:
     """Sends a user message to the async AI agent and returns its reply."""
     try:
-        reply = await run_agent(request.message)
+        reply = await run_agent(
+            user_message=request.message,
+            session_id=request.session_id,
+        )
         return ChatResponse(reply=reply)
     except Exception as e:
         raise HTTPException(

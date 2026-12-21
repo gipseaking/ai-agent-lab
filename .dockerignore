@@ -1,0 +1,14 @@
+.git
+.gitignore
+README.md
+ROADMAP.md
+TODO.md
+Dockerfile
+docker-compose.yml
+
+.venv/
+.env
+__pycache__/
+*.pyc
+.DS_Store
+*.db
