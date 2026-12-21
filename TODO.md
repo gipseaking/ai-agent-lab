@@ -25,7 +25,7 @@
 
 ## 🧩 Business Logic & New Tools
 - [x] ~~Add category filtering (`category`) and verify how well the LLM populates it~~
-- [ ] Add a `create_order` / reservation tool (with stock checks and decrements inside a transaction)
+- [x] ~~Add a `create_order` / reservation tool (with stock checks and decrements inside a transaction)~~
 - [ ] Add conversation memory (message history keyed by `session_id`)
 - [ ] *(Optional)* Enable `fuzzystrmatch` + `levenshtein` for sharper SQL-level separation of short typos (`Nkie` vs `New Balance`)
 

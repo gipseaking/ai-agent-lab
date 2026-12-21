@@ -6,7 +6,7 @@ import openai
 from dotenv import load_dotenv
 from openai import AsyncOpenAI
 from pydantic import BaseModel, Field, ValidationError
-from typing import Literal
+from typing import Any, Literal
 from crm_client import CRMClient
 
 load_dotenv()
@@ -51,13 +51,33 @@ class SearchProductsInput(BaseModel):
         ),
     )
 
+class CreateOrderInput(BaseModel):
+    sku: str = Field(
+        ...,
+        min_length=2,
+        max_length=50,
+        description="Exact product SKU to order (e.g., 'E-501'). Look up the SKU via search_products first if unknown.",
+    )
+    quantity: int = Field(
+        ...,
+        gt=0,
+        le=100,
+        description="Number of units to reserve/order (must be at least 1).",
+    )
+    customer_name: str = Field(
+        ...,
+        min_length=2,
+        max_length=100,
+        description="Customer name for the order reservation.",
+    )
 
-async def get_product_price(params: ProductPriceInput) -> dict:
+
+async def get_product_price(params: ProductPriceInput) -> dict[str, Any]:
     """Returns the exact name, price, stock, and category for a product by its SKU."""
     return await crm.get_product_price(params.sku)
 
 
-async def search_products(params: SearchProductsInput) -> dict:
+async def search_products(params: SearchProductsInput) -> dict[str, Any]:
     """
     Searches products by name, SKU (including typos), and an optional category.
     IMPORTANT: already returns current price and stock for every matched product.
@@ -65,10 +85,18 @@ async def search_products(params: SearchProductsInput) -> dict:
     """
     return await crm.search_products(query=params.query, category=params.category)
 
+async def create_order(params: CreateOrderInput) -> dict[str, Any]:
+    """Creates a product reservation/order, checking and decrementing stock atomically."""
+    return await crm.create_order(
+        sku=params.sku,
+        quantity=params.quantity,
+        customer_name=params.customer_name,
+    )
 
 TOOLS_REGISTRY = {
     "get_product_price": (ProductPriceInput, get_product_price),
     "search_products": (SearchProductsInput, search_products),
+    "create_order": (CreateOrderInput, create_order),
 }
 
 TOOLS_SCHEMA = [

@@ -77,3 +77,71 @@ class CRMClient:
 
         results = [{k: v for k, v in r.items() if k != "score"} for r in rows]
         return {"found": len(results) > 0, "count": len(results), "products": results}
+
+    async def create_order(
+        self, sku: str, quantity: int, customer_name: str
+    ) -> dict[str, Any]:
+        """Atomically reserves stock and creates an order inside a DB transaction."""
+        normalized_sku = sku.strip().upper()
+        name = customer_name.strip()
+
+        async with await psycopg.AsyncConnection.connect(
+            self.dsn, row_factory=dict_row
+        ) as conn:
+            async with conn.transaction():
+                async with conn.cursor() as cur:
+                    # 1. Атомарно проверяем и списываем остаток
+                    await cur.execute(
+                        """
+                        UPDATE products
+                        SET stock = stock - %s
+                        WHERE UPPER(sku) = %s AND stock >= %s
+                        RETURNING sku, name, price, stock;
+                        """,
+                        (quantity, normalized_sku, quantity),
+                    )
+                    product = await cur.fetchone()
+
+                    if not product:
+                        # Проверяем, нет ли товара вообще или просто не хватает остатка
+                        await cur.execute(
+                            "SELECT sku, name, stock FROM products WHERE UPPER(sku) = %s;",
+                            (normalized_sku,),
+                        )
+                        existing = await cur.fetchone()
+                        if not existing:
+                            return {
+                                "success": False,
+                                "error": f"Product with SKU '{sku}' not found.",
+                            }
+                        return {
+                            "success": False,
+                            "error": (
+                                f"Not enough stock for {existing['name']} ({existing['sku']}). "
+                                f"Requested: {quantity}, available: {existing['stock']}."
+                            ),
+                        }
+
+                    # 2. Создаём запись в таблице orders
+                    total_price = product["price"] * quantity
+                    await cur.execute(
+                        """
+                        INSERT INTO orders (sku, quantity, customer_name, total_price, status)
+                        VALUES (%s, %s, %s, %s, 'reserved')
+                        RETURNING id, status, created_at;
+                        """,
+                        (product["sku"], quantity, name, total_price),
+                    )
+                    order = await cur.fetchone()
+
+        return {
+            "success": True,
+            "order_id": order["id"],
+            "status": order["status"],
+            "sku": product["sku"],
+            "product_name": product["name"],
+            "quantity": quantity,
+            "total_price": total_price,
+            "remaining_stock": product["stock"],
+            "customer_name": name,
+        }

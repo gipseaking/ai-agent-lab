@@ -17,6 +17,18 @@ def init_db() -> None:
                     category TEXT NOT NULL
                 );
             """)
+            
+            cur.execute("""
+               CREATE TABLE IF NOT EXISTS orders (
+                    id SERIAL PRIMARY KEY,
+                    sku VARCHAR(50) NOT NULL REFERENCES products(sku),
+                    quantity INT NOT NULL CHECK (quantity > 0),
+                    customer_name VARCHAR(100) NOT NULL,
+                    total_price INT NOT NULL,
+                    status VARCHAR(20) NOT NULL DEFAULT 'reserved',
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                );
+            """)
 
             # GIN-индекс по sku и name для быстрого поиска с опечатками
             cur.execute("""
