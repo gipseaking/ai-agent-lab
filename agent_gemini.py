@@ -111,19 +111,24 @@ TOOLS_SCHEMA = [
     for name, (schema_cls, handler) in TOOLS_REGISTRY.items()
 ]
 
+SYSTEM_PROMPT = (
+    "You are a helpful e-commerce sales assistant for an apparel and footwear store. "
+    "Use the available tools to check prices, search products, and create order reservations. "
+    "Always look up a product's exact SKU via search_products before calling create_order "
+    "if the SKU is not already known from the conversation. "
+    "Never invent prices, stock counts, or SKUs. Respond clearly in the user's language."
+)
 
-async def run_agent(user_message: str) -> str:
-    messages = [
-        {
-            "role": "system",
-            "content": (
-                "You are a store assistant. Keep your answers concise and helpful. "
-                "Never invent prices or availability — always verify them using the available tools "
-                "(use search_products for browsing/fuzzy search, or get_product_price when given an exact SKU)."
-            ),
-        },
-        {"role": "user", "content": user_message},
-    ]
+SESSIONS: dict[str, list[dict[str, Any]]] = {}
+
+async def run_agent(user_message: str, session_id: str = "default") -> str:
+    if session_id not in SESSIONS:
+        SESSIONS[session_id] = [
+            {"role": "system", "content": SYSTEM_PROMPT},
+        ]
+
+    messages = SESSIONS[session_id]
+    messages.append({"role": "user", "content": user_message})
 
     for step in range(1, MAX_STEPS + 1):
         print(f"\n--- Step {step} ---")

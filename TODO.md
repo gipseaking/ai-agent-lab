@@ -42,3 +42,4 @@
 ## v2: Migration to PydanticAI or a Similar Framework (New Repository)
 - [ ] Migrate the agent to **PydanticAI** (type hints + docstrings as a single source of truth with automatic argument validation)
 - [ ] Extract CRM into a standalone microservice (FastAPI + Docker Compose) and switch `CRMClient` from direct SQL to `httpx.AsyncClient`
+- [ ] Persist conversation history (`sessions` and `messages` tables) in PostgreSQL instead of in-memory `SESSIONS`
