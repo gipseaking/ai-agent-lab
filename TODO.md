@@ -20,12 +20,11 @@
 - [x] ~~Define Pydantic request/response schemas (`ChatRequest`, `ChatResponse`) with Structured Output (reply text + matched products + called tools)~~
 - [x] ~~Test endpoints via Swagger UI (`/docs`)~~
 - [x] ~~Extract database/SQL logic into a separate `crm_client.py` (`CRMClient`) to simulate an external CRM API client (no raw SQL in `main.py` or `agent_gemini.py`)~~
-- [ ] Extract CRM into a standalone microservice (FastAPI + Docker Compose) and switch `CRMClient` from direct SQL to `httpx.AsyncClient`
 
 ---
 
 ## 🧩 Business Logic & New Tools
-- [ ] Add category filtering (`category`) and verify how well the LLM populates it
+- [x] ~~Add category filtering (`category`) and verify how well the LLM populates it~~
 - [ ] Add a `create_order` / reservation tool (with stock checks and decrements inside a transaction)
 - [ ] Add conversation memory (message history keyed by `session_id`)
 - [ ] *(Optional)* Enable `fuzzystrmatch` + `levenshtein` for sharper SQL-level separation of short typos (`Nkie` vs `New Balance`)
@@ -42,3 +41,4 @@
 
 ## v2: Migration to PydanticAI or a Similar Framework (New Repository)
 - [ ] Migrate the agent to **PydanticAI** (type hints + docstrings as a single source of truth with automatic argument validation)
+- [ ] Extract CRM into a standalone microservice (FastAPI + Docker Compose) and switch `CRMClient` from direct SQL to `httpx.AsyncClient`

@@ -6,7 +6,7 @@ import openai
 from dotenv import load_dotenv
 from openai import AsyncOpenAI
 from pydantic import BaseModel, Field, ValidationError
-
+from typing import Literal
 from crm_client import CRMClient
 
 load_dotenv()
@@ -32,15 +32,23 @@ class ProductPriceInput(BaseModel):
 
 
 class SearchProductsInput(BaseModel):
-    query: str = Field(
-        ...,
+    query: str | None = Field(
+        default=None,
         min_length=2,
         max_length=50,
-        description="Partial product name, brand, or SKU to search for (e.g., 'Nike', 'Gazelle', 'hoodie').",
+        description=(
+            "Optional partial product name, brand, or SKU to search for (e.g., 'Nike', 'Gazelle', 'hoodie'). "
+            "Translate non-English search terms to English before calling. "
+            "Leave null when browsing an entire category. "
+            "Do NOT put category names like 'apparel' or 'shoes' here — use the 'category' parameter."
+        ),
     )
-    category: str | None = Field(
+    category: Literal["shoes", "apparel"] | None = Field(
         default=None,
-        description="Optional category filter: 'shoes' or 'apparel'.",
+        description=(
+            "Optional category filter. Use 'shoes' for footwear or 'apparel' for clothing "
+            "(e.g., hoodies, t-shirts, jackets). Leave null if the user didn't specify a category."
+        ),
     )
 
 

@@ -34,35 +34,44 @@ class CRMClient:
         return {"found": False, "sku": sku, "error": "Product not found"}
 
     async def search_products(
-        self, query: str, category: str | None = None
+        self, query: str | None = None, category: str | None = None
     ) -> dict[str, Any]:
-        """Searches products by name, SKU (typo-tolerant via pg_trgm), and optional category."""
-        q = query.strip()
+        """Searches products by optional name/SKU (typo-tolerant via pg_trgm) and optional category."""
+        q = query.strip() if query else None
+        conditions: list[str] = []
+        sql_params: list[Any] = []
 
-        sql = """
-            SELECT sku, name, price, stock, category,
-                   GREATEST(word_similarity(%s, name), word_similarity(%s, sku)) AS score
-            FROM products
-            WHERE (
-                name ILIKE %s
-                OR sku ILIKE %s
-                OR %s <%% name
-                OR %s <%% sku
+        if q:
+            score_expr = "GREATEST(word_similarity(%s, name), word_similarity(%s, sku))"
+            sql_params.extend([q, q])
+            conditions.append(
+                "(name ILIKE %s OR sku ILIKE %s OR %s <%% name OR %s <%% sku)"
             )
-        """
-        sql_params: list[Any] = [q, q, f"%{q}%", f"%{q}%", q, q]
+            sql_params.extend([f"%{q}%", f"%{q}%", q, q])
+        else:
+            score_expr = "0"
 
         if category:
-            sql += " AND LOWER(category) = LOWER(%s)"
+            conditions.append("LOWER(category) = LOWER(%s)")
             sql_params.append(category.strip())
 
-        sql += " ORDER BY score DESC, sku ASC LIMIT 10;"
+        where_clause = f"WHERE {' AND '.join(conditions)}" if conditions else ""
+
+        sql = f"""
+            SELECT sku, name, price, stock, category,
+                   {score_expr} AS score
+            FROM products
+            {where_clause}
+            ORDER BY score DESC, sku ASC
+            LIMIT 10;
+        """
 
         async with await psycopg.AsyncConnection.connect(
             self.dsn, row_factory=dict_row
         ) as conn:
             async with conn.cursor() as cur:
-                await cur.execute("SET LOCAL pg_trgm.word_similarity_threshold = 0.2;")
+                if q:
+                    await cur.execute("SET LOCAL pg_trgm.word_similarity_threshold = 0.2;")
                 await cur.execute(sql, sql_params)
                 rows = await cur.fetchall()
 
