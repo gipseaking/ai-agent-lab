@@ -19,7 +19,8 @@
 - [x] ~~Create `main.py` with a FastAPI app and a `POST /chat` endpoint~~
 - [x] ~~Define Pydantic request/response schemas (`ChatRequest`, `ChatResponse`) with Structured Output (reply text + matched products + called tools)~~
 - [x] ~~Test endpoints via Swagger UI (`/docs`)~~
-- [ ] Extract database/SQL logic into a separate `crm_client.py` (`CRMClient`) to simulate an external CRM API client (no raw SQL in `main.py` or `agent_gemini.py`)
+- [x] ~~Extract database/SQL logic into a separate `crm_client.py` (`CRMClient`) to simulate an external CRM API client (no raw SQL in `main.py` or `agent_gemini.py`)~~
+- [ ] Extract CRM into a standalone microservice (FastAPI + Docker Compose) and switch `CRMClient` from direct SQL to `httpx.AsyncClient`
 
 ---
 
@@ -36,6 +37,8 @@
 - [ ] Combine PostgreSQL and FastAPI into a single `docker-compose.yml`
 - [ ] Verify clean startup from scratch with a single command (`docker compose up -d`)
 - [ ] Update `README.md` (stack, architecture, example queries)
-- [ ] Move from manually defined JSON schemas (`tools = [...]`) to auto-generation: at minimum via `SearchProductsInput.model_json_schema()`, ideally migrating the agent to **PydanticAI** (type hints + docstrings as a single source of truth with automatic argument validation) — *end of v1*
+- [x] ~~Move from manually defined JSON schemas (`tools = [...]`) to auto-generation via `model_json_schema()` and `inspect.getdoc()`~~
+
 
 ## v2: Migration to PydanticAI or a Similar Framework (New Repository)
+- [ ] Migrate the agent to **PydanticAI** (type hints + docstrings as a single source of truth with automatic argument validation)
